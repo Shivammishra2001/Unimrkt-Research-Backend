@@ -6,6 +6,11 @@ import { factories } from '@strapi/strapi';
  * all. */
 const defaultRouter = factories.createCoreRouter('api::case-study.case-study', {
   only: ['find', 'findOne'],
+  // Draft reads limited to full-access API tokens (see global::is-preview-allowed).
+  config: {
+    find: { policies: ['global::is-preview-allowed'] },
+    findOne: { policies: ['global::is-preview-allowed'] },
+  },
 });
 
 const customRoutes = [

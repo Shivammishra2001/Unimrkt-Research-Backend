@@ -8,6 +8,39 @@ interface FormidableFile {
   size: number;
 }
 
+const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+const RESUME_TYPES: Record<string, { mimes: string[]; magic: number[] }> = {
+  '.pdf': { mimes: ['application/pdf'], magic: [0x25, 0x50, 0x44, 0x46] }, // %PDF
+  '.doc': { mimes: ['application/msword'], magic: [0xd0, 0xcf, 0x11, 0xe0] }, // OLE2
+  '.docx': {
+    mimes: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+    magic: [0x50, 0x4b, 0x03, 0x04], // ZIP
+  },
+};
+
+/** Returns an error message, or null when the resume is an allowed PDF/DOC/DOCX within the size cap. */
+async function checkResume(file: FormidableFile): Promise<string | null> {
+  if (!file.size || file.size > MAX_RESUME_BYTES) return 'Resume must be a file under 5MB.';
+  const name = (file.originalFilename || '').toLowerCase();
+  const ext = Object.keys(RESUME_TYPES).find((e) => name.endsWith(e));
+  if (!ext) return 'Resume must be a .pdf, .doc or .docx file.';
+  const { mimes, magic } = RESUME_TYPES[ext];
+  // Browsers/OSes occasionally send a generic type; the signature check below is the real gate.
+  if (file.mimetype && !mimes.includes(file.mimetype) && file.mimetype !== 'application/octet-stream') {
+    return 'Resume must be a .pdf, .doc or .docx file.';
+  }
+  const fs = await import('fs/promises');
+  const handle = await fs.open(file.filepath, 'r');
+  try {
+    const buf = Buffer.alloc(magic.length);
+    await handle.read(buf, 0, magic.length, 0);
+    if (!magic.every((b, i) => buf[i] === b)) return 'Resume file content does not match its type.';
+  } finally {
+    await handle.close();
+  }
+  return null;
+}
+
 /**
  * Custom `create` — the base factory controller's `create()` (see
  * @strapi/core's collection-type controller) only ever reads
@@ -50,6 +83,15 @@ export default factories.createCoreController('api::job-application.job-applicat
       return ctx.badRequest('A single "files.resume" upload is required.');
     }
 
+    // This endpoint is public and the upload lands in /uploads on the SAME origin as the site, so an
+    // unrestricted file (.html/.svg/.js) would be a stored-XSS vector. Mirror the frontend's own limits
+    // (views/work-with-us/JobApplicationModal.tsx: .pdf/.doc/.docx, 5MB) and check the file signature,
+    // since both the extension and the client-sent MIME type are attacker-controlled.
+    const resumeError = await checkResume(resumeFile);
+    if (resumeError) {
+      return ctx.badRequest(resumeError);
+    }
+
     const [uploadedFile] = await strapi.plugin('upload').service('upload').upload({
       data: {},
       files: {
@@ -62,21 +104,27 @@ export default factories.createCoreController('api::job-application.job-applicat
 
     (ctx.request.body as { data: Record<string, unknown> }).data = { ...parsedData, resume: uploadedFile.id };
 
-    await this.validateQuery(ctx);
-    const sanitizedQuery = await this.sanitizeQuery(ctx);
-    const { body = {} } = ctx.request as { body?: { data?: unknown } };
-    await this.validateInput(body.data, ctx);
-    const sanitizedInputData = await this.sanitizeInput(body.data, ctx);
-    // Matches @strapi/core's own collection-type create() exactly (see
-    // node_modules/@strapi/core/dist/core-api/controller/collection-type.js)
-    // — strapi.service(uid), not strapi.documents(uid), is what the base
-    // controller actually calls.
-    const entity = await strapi.service('api::job-application.job-application').create({
-      ...sanitizedQuery,
-      data: sanitizedInputData,
-    });
-    const sanitizedEntity = await this.sanitizeOutput(entity, ctx);
-    ctx.status = 201;
-    return this.transformResponse(sanitizedEntity);
+    try {
+      await this.validateQuery(ctx);
+      const sanitizedQuery = await this.sanitizeQuery(ctx);
+      const { body = {} } = ctx.request as { body?: { data?: unknown } };
+      await this.validateInput(body.data, ctx);
+      const sanitizedInputData = await this.sanitizeInput(body.data, ctx);
+      // Matches @strapi/core's own collection-type create() exactly (see
+      // node_modules/@strapi/core/dist/core-api/controller/collection-type.js)
+      // — strapi.service(uid), not strapi.documents(uid), is what the base
+      // controller actually calls.
+      const entity = await strapi.service('api::job-application.job-application').create({
+        ...sanitizedQuery,
+        data: sanitizedInputData,
+      });
+      const sanitizedEntity = await this.sanitizeOutput(entity, ctx);
+      ctx.status = 201;
+      return this.transformResponse(sanitizedEntity);
+    } catch (err) {
+      // Don't leave an orphaned public file behind when the rest of the submission is rejected.
+      await strapi.plugin('upload').service('upload').remove(uploadedFile).catch(() => undefined);
+      throw err;
+    }
   },
 }));
