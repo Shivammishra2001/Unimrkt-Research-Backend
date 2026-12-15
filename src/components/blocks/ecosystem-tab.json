@@ -1,0 +1,22 @@
+{
+  "collectionName": "components_blocks_ecosystem_tab_items",
+  "info": {
+    "displayName": "Ecosystem Tab",
+    "icon": "layer",
+    "description": "One tab of the Ecosystem Tabs block (e.g. Unimrkt Group) and its cards."
+  },
+  "options": {},
+  "attributes": {
+    "label": {
+      "type": "string",
+      "required": true,
+      "maxLength": 60
+    },
+    "cards": {
+      "type": "component",
+      "component": "blocks.ecosystem-card",
+      "repeatable": true,
+      "min": 1
+    }
+  }
+}

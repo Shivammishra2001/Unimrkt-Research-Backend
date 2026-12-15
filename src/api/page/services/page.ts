@@ -33,6 +33,7 @@ export function buildPagePopulate() {
         // blocks.feature-grid's items above).
         'blocks.why-choose-us': { populate: { items: { populate: { icon: true, link: true } } } },
         'blocks.process-steps': { populate: { steps: { populate: { icon: true } } } },
+        'blocks.ecosystem-tabs': { populate: { background: true, tabs: { populate: { cards: true } } } },
         // Dedicated-page content (one block per page entry) — each mirrors
         // the populate of the single type it replaced.
         'page-content.our-company': {

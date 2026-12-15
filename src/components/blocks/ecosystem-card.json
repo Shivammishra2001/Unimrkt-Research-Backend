@@ -1,0 +1,44 @@
+{
+  "collectionName": "components_blocks_ecosystem_cards",
+  "info": {
+    "displayName": "Ecosystem Card",
+    "icon": "apps",
+    "description": "One card in an Ecosystem Tabs tab: tag, title, description, icon and Explore link."
+  },
+  "options": {},
+  "attributes": {
+    "tag": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "title": {
+      "type": "string",
+      "required": true,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "text",
+      "required": true,
+      "maxLength": 400
+    },
+    "icon": {
+      "type": "enumeration",
+      "enum": ["chart", "globe", "medical", "briefcase", "users", "map"],
+      "default": "chart"
+    },
+    "linkLabel": {
+      "type": "string",
+      "default": "EXPLORE",
+      "maxLength": 40
+    },
+    "linkUrl": {
+      "type": "string",
+      "required": true,
+      "maxLength": 500
+    },
+    "openInNewTab": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

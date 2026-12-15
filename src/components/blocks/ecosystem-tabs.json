@@ -1,0 +1,28 @@
+{
+  "collectionName": "components_blocks_ecosystem_tabs",
+  "info": {
+    "displayName": "Ecosystem Tabs",
+    "icon": "grid",
+    "description": "Home 'Global Research Panel' slot: a tab switcher (e.g. Unimrkt Group / Unimrkt's Proprietary Panel) over frosted cards, on a photo or video background."
+  },
+  "options": {},
+  "attributes": {
+    "anchorId": {
+      "type": "string",
+      "default": "global-panel",
+      "regex": "^[a-z0-9-]+$"
+    },
+    "background": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["images", "videos", "files"]
+    },
+    "tabs": {
+      "type": "component",
+      "component": "blocks.ecosystem-tab",
+      "repeatable": true,
+      "min": 1
+    }
+  }
+}
