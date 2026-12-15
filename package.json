@@ -21,6 +21,7 @@
     "seed:global-menu": "ts-node scripts/seed-global-menu.ts",
     "seed:approved-media": "ts-node scripts/seed-approved-media.ts",
     "seed:office-map": "ts-node scripts/seed-office-map.ts",
+    "seed:singapore-office": "ts-node scripts/seed-singapore-office.ts",
     "seed:closing-bands": "ts-node scripts/seed-closing-bands.ts",
     "seed:site-content": "ts-node scripts/seed-site-content.ts",
     "seed:service-order": "ts-node scripts/seed-service-order.ts"
